@@ -1,0 +1,19 @@
+@import './styles/base.css';
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-width: 320px;
+  background: var(--color-bg-canvas);
+}
+
+#root {
+  max-width: 480px;
+  min-height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: dvh 미지원 브라우저용 vh 폴백 */
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--color-bg);
+}
