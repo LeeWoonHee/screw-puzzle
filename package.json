@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && ait build",
+    "build:onestore": "tsc -b && vite build --mode onestore",
     "lint": "oxlint",
     "preview": "vite preview",
     "deploy": "ait deploy",

@@ -10,6 +10,7 @@ import { addSlot, createState, isPickable, pick, status } from './game/engine.ts
 import { generateLevel } from './game/generator.ts'
 import { PALETTE } from './game/palette.ts'
 import type { GameState, LevelDef } from './game/types.ts'
+import { notifyOneStoreReady } from './onestore.ts'
 import { displayLevel, loadSavedLevel, saveLevel } from './progress.ts'
 import { useRewardedAd } from './useRewardedAd.ts'
 import { useSafeAreaTop } from './useSafeAreaTop.ts'
@@ -180,6 +181,11 @@ function App() {
       rafs.forEach((rafId) => cancelAnimationFrame(rafId))
       rafs.clear()
     }
+  }, [])
+
+  // 첫 화면(홈)이 뜬 뒤 원스토어 앱에 "게임 준비 끝"을 알린다(원스토어 빌드에서만 동작, 한 번만)
+  useEffect(() => {
+    if (import.meta.env.MODE === 'onestore') notifyOneStoreReady()
   }, [])
 
   // 홈에서는 진입할 현재 레벨을, 게임에서는 다음 레벨을 유휴 시간에 프리페치(언마운트·재시작 시 취소)
