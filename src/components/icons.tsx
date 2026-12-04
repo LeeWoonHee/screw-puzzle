@@ -118,3 +118,41 @@ export function Search({ size = '1em' }: IconProps) {
     </svg>
   );
 }
+
+export function Plus({ size = '1em' }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5 L12 19" />
+      <path d="M5 12 L19 12" />
+    </svg>
+  );
+}
+
+export function Refresh({ size = '1em' }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 12 A8 8 0 1 1 17.6 6.3" />
+      <path d="M20 4 V9 H15" />
+    </svg>
+  );
+}

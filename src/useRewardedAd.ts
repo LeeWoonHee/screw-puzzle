@@ -10,7 +10,7 @@ const AD_GROUP_ID: string = import.meta.env.VITE_REWARDED_AD_GROUP_ID || TEST_AD
 
 function checkAdSupported(): boolean {
   try {
-    return loadFullScreenAd.isSupported()
+    return loadFullScreenAd.isSupported() && showFullScreenAd.isSupported()
   } catch {
     return false
   }

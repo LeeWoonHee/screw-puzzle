@@ -8,6 +8,12 @@ export interface Plank {
   rot: number
   /** 클수록 위에 놓인다 */
   z: number
+  /** 나무색 팔레트 인덱스(0~5) */
+  tone?: number
+  /** 나무결 모양 변형(0~3) */
+  grain?: number
+  /** 판자 끝 모양(0~2) */
+  cap?: number
 }
 
 export interface Screw {

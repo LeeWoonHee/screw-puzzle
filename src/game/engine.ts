@@ -1,8 +1,14 @@
 import { pointInPlank } from './geometry.ts'
-import type { GameState, LevelDef, Status } from './types.ts'
+import type { GameState, LevelDef, Plank, Screw, Status } from './types.ts'
 
 export const BOX_SIZE = 3
 const ACTIVE_BOXES = 2
+
+export interface HangInfo {
+  x: number
+  y: number
+  deg: number
+}
 
 export function createState(def: LevelDef, cap = def.bufferSize): GameState {
   return {
@@ -26,12 +32,49 @@ export function plankAlive(s: GameState, plankId: number): boolean {
   return s.def.screws.some((sc) => sc.plank === plankId && !s.removed[sc.id])
 }
 
+/** 판자에 남은 나사가 정확히 1개일 때, 그 나사를 축으로 무게중심이 아래로 처지는 회전 정보 */
+export function hangOf(s: GameState, plankId: number): HangInfo | null {
+  let pivot: Screw | null = null
+  for (const sc of s.def.screws) {
+    if (sc.plank !== plankId || s.removed[sc.id]) continue
+    if (pivot) return null
+    pivot = sc
+  }
+  if (!pivot) return null
+  const p = s.def.planks[plankId]
+  const dx = p.cx - pivot.x
+  const dy = p.cy - pivot.y
+  if (Math.hypot(dx, dy) < 1) return null
+  const curDeg = (Math.atan2(dy, dx) * 180) / Math.PI
+  let deg = ((((90 - curDeg + 180) % 360) + 360) % 360) - 180
+  if (deg <= -179) deg = 180
+  if (Math.abs(deg) < 0.5) return null
+  return { x: pivot.x, y: pivot.y, deg }
+}
+
+/** 처짐이 반영된 판자의 실제 판정 위치 */
+export function effectivePlank(s: GameState, p: Plank): Plank {
+  const h = hangOf(s, p.id)
+  if (!h) return p
+  const rad = (h.deg * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  const dx = p.cx - h.x
+  const dy = p.cy - h.y
+  return {
+    ...p,
+    cx: h.x + dx * cos - dy * sin,
+    cy: h.y + dx * sin + dy * cos,
+    rot: p.rot + h.deg,
+  }
+}
+
 export function isPickable(s: GameState, screwId: number): boolean {
   if (s.removed[screwId]) return false
   const sc = s.def.screws[screwId]
   const own = s.def.planks[sc.plank]
   return !s.def.planks.some(
-    (q) => q.z > own.z && plankAlive(s, q.id) && pointInPlank(q, sc.x, sc.y),
+    (q) => q.z > own.z && plankAlive(s, q.id) && pointInPlank(effectivePlank(s, q), sc.x, sc.y),
   )
 }
 
@@ -62,14 +105,51 @@ function settle(s: GameState): void {
 }
 
 export function legalMoves(s: GameState): number[] {
-  return s.def.screws
-    .filter((sc) => isPickable(s, sc.id) && hasPlace(s, sc.color))
-    .map((sc) => sc.id)
+  const effPlanks: Plank[] = []
+  for (const q of s.def.planks) {
+    if (plankAlive(s, q.id)) effPlanks.push(effectivePlank(s, q))
+  }
+  const hasBufSpace = s.buffer.length < s.cap
+  const active = hasBufSpace ? null : activeBoxes(s)
+  const out: number[] = []
+  for (const sc of s.def.screws) {
+    if (s.removed[sc.id]) continue
+    if (!hasBufSpace && !active!.some((i) => s.def.boxes[i] === sc.color && s.boxScrews[i].length < BOX_SIZE)) continue
+    const ownZ = s.def.planks[sc.plank].z
+    let covered = false
+    for (const q of effPlanks) {
+      if (q.z > ownZ && pointInPlank(q, sc.x, sc.y)) {
+        covered = true
+        break
+      }
+    }
+    if (!covered) out.push(sc.id)
+  }
+  return out
 }
 
 export function status(s: GameState): Status {
   if (s.removed.every(Boolean)) return 'won'
-  return legalMoves(s).length === 0 ? 'lost' : 'playing'
+  const effPlanks: Plank[] = []
+  for (const q of s.def.planks) {
+    if (plankAlive(s, q.id)) effPlanks.push(effectivePlank(s, q))
+  }
+  const hasBufSpace = s.buffer.length < s.cap
+  const active = hasBufSpace ? null : activeBoxes(s)
+  for (const sc of s.def.screws) {
+    if (s.removed[sc.id]) continue
+    if (!hasBufSpace && !active!.some((i) => s.def.boxes[i] === sc.color && s.boxScrews[i].length < BOX_SIZE)) continue
+    const ownZ = s.def.planks[sc.plank].z
+    let covered = false
+    for (const q of effPlanks) {
+      if (q.z > ownZ && pointInPlank(q, sc.x, sc.y)) {
+        covered = true
+        break
+      }
+    }
+    if (!covered) return 'playing'
+  }
+  return 'lost'
 }
 
 /** 나사를 뽑는다. 뽑을 수 없으면 null */

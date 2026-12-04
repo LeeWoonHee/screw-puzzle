@@ -83,8 +83,8 @@ export const LAYOUTS: Layout[] = [
   },
 ]
 
-/** 레벨마다 색 배치 시드. scripts/simulate.ts의 시뮬레이션 승률로 난이도 곡선에 맞춰 골랐다(무작위 플레이어 승률 약 100/100/65/40/25%) */
-export const SEEDS: number[] = [1, 7, 34, 77, 20]
+/** 레벨마다 색 배치 시드. scripts/simulate.ts의 시뮬레이션 승률로 난이도 곡선에 맞춰 골랐다(무작위 플레이어 승률 약 100/100/69/33/24%) */
+export const SEEDS: number[] = [1, 7, 292, 77, 20]
 
 /** SEEDS로 만든 레벨을 풀려면 최소 몇 칸이 필요한지(난이도 하한). 테스트가 검증한다 */
 export const MIN_BUFFER: number[] = [0, 1, 2, 3, 3]
