@@ -1,6 +1,7 @@
 import { TossAds } from '@apps-in-toss/web-framework'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
+import { BANNER_AD_ENABLED } from './adConfig.ts'
 import { BannerAd } from './components/BannerAd.tsx'
 import { Board, ScrewMark, type ScrewOrigin } from './components/Board.tsx'
 import { Home } from './components/Home.tsx'
@@ -128,6 +129,7 @@ function cacheLevel(cache: Map<number, LevelDef>, stage: number, def: LevelDef):
 }
 
 function initialBannerVisible(): boolean {
+  if (!BANNER_AD_ENABLED) return false
   try {
     return TossAds.initialize.isSupported()
   } catch {
@@ -160,7 +162,8 @@ function App() {
   const [hasBanner, setHasBanner] = useState(initialBannerVisible)
   const safeTop = useSafeAreaTop()
   const ad = useRewardedAd()
-  const canOpenExtraSlot = ad.supported && extraSlots < MAX_EXTRA_SLOTS && (game ? game.cap < MAX_BUFFER_SLOTS : true)
+  const adFree = !ad.enabled
+  const canOpenExtraSlot = (adFree || ad.supported) && extraSlots < MAX_EXTRA_SLOTS && (game ? game.cap < MAX_BUFFER_SLOTS : true)
   const canWatch = canOpenExtraSlot && ad.ready
 
   const clearFlights = useCallback(() => {
@@ -214,12 +217,19 @@ function App() {
     }
   }, [screen, level, runId])
 
+  const grantSlot = () => {
+    setGame((g) => (g ? addSlot(g) : g))
+    setExtraSlots((n) => n + 1)
+  }
+
   // 보상은 광고의 보상 획득 이벤트가 올 때만 준다
   const watchForSlot = () => {
-    ad.show(() => {
-      setGame((g) => (g ? addSlot(g) : g))
-      setExtraSlots((n) => n + 1)
-    })
+    ad.show(grantSlot)
+  }
+
+  const requestExtraSlot = () => {
+    if (adFree) grantSlot()
+    else setShowExtraSlot(true)
   }
 
   const start = (i: number) => {
@@ -260,7 +270,7 @@ function App() {
     const next = pick(game, id)
     if (!next) {
       if (canOpenExtraSlot && isPickable(game, id)) {
-        setShowExtraSlot(true)
+        requestExtraSlot()
       }
       return
     }
@@ -351,12 +361,12 @@ function App() {
               <Refresh size={20} />
             </button>
           </header>
-          <Boxes key={runId} state={game} pendingIds={pendingIds} />
-          <Board key={runId} state={game} onPick={onPick} />
+          <Boxes key={`boxes-${runId}`} state={game} pendingIds={pendingIds} />
+          <Board key={`board-${runId}`} state={game} onPick={onPick} />
           <Buffer
             state={game}
             pendingIds={pendingIds}
-            onAddSlot={st === 'playing' && canOpenExtraSlot ? () => setShowExtraSlot(true) : undefined}
+            onAddSlot={st === 'playing' && canOpenExtraSlot ? requestExtraSlot : undefined}
           />
 
       {(flights.length > 0 || pendingSettles.length > 0) && (
@@ -412,7 +422,7 @@ function App() {
         </div>
       )}
 
-      {showExtraSlot && !showOverlay && st === 'playing' && (
+      {!adFree && showExtraSlot && !showOverlay && st === 'playing' && (
         <ExtraSlotSheet
           adReady={ad.ready}
           onWatch={watchForSlot}

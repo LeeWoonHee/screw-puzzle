@@ -1,12 +1,6 @@
 import { loadFullScreenAd, showFullScreenAd } from '@apps-in-toss/web-framework'
 import { useCallback, useEffect, useRef, useState } from 'react'
-
-/**
- * 보상형 광고 그룹 ID. 개발·QR 테스트는 테스트 ID를 쓴다.
- * 출시 빌드에는 콘솔에서 발급받은 ID를 VITE_REWARDED_AD_GROUP_ID로 넣는다(코드에 적지 않는다).
- */
-const TEST_AD_GROUP_ID = 'ait-ad-test-rewarded-id'
-const AD_GROUP_ID: string = import.meta.env.VITE_REWARDED_AD_GROUP_ID || TEST_AD_GROUP_ID
+import { REWARDED_AD_ENABLED, REWARDED_AD_GROUP_ID } from './adConfig.ts'
 
 function checkAdSupported(): boolean {
   try {
@@ -18,7 +12,8 @@ function checkAdSupported(): boolean {
 
 /** 광고를 미리 불러 두고, 끝까지 시청해 보상 이벤트가 오면 onReward를 한 번 부른다 */
 export function useRewardedAd() {
-  const [supported] = useState(checkAdSupported)
+  const enabled = REWARDED_AD_ENABLED
+  const [supported] = useState(() => enabled && checkAdSupported())
   const [ready, setReady] = useState(false)
   const unregisters = useRef(new Set<() => void>())
   const alive = useRef(true)
@@ -38,7 +33,7 @@ export function useRewardedAd() {
     }
     try {
       const unregister = loadFullScreenAd({
-        options: { adGroupId: AD_GROUP_ID },
+        options: { adGroupId: REWARDED_AD_GROUP_ID },
         onEvent: (event) => {
           if (event.type === 'loaded') {
             cleanup()
@@ -100,7 +95,7 @@ export function useRewardedAd() {
       })()
       try {
         const unregister = showFullScreenAd({
-          options: { adGroupId: AD_GROUP_ID },
+          options: { adGroupId: REWARDED_AD_GROUP_ID },
           onEvent: (event) => {
             if (event.type === 'userEarnedReward' && !granted) {
               granted = true
@@ -123,5 +118,5 @@ export function useRewardedAd() {
     [ready, load],
   )
 
-  return { supported, ready, show }
+  return { enabled, supported, ready, show }
 }

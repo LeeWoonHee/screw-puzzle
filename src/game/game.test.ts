@@ -4,6 +4,7 @@ import { addSlot, BOX_SIZE, createState, effectivePlank, hangOf, isPickable, pic
 import { generateLevel } from './generator.ts'
 import { pointInPlank } from './geometry.ts'
 import { LAYOUTS, LEVELS, MIN_BUFFER, BOARD_H, BOARD_W } from './levels.ts'
+import { BANNER_AD_ENABLED, isValidAdGroupId, REWARDED_AD_ENABLED } from '../adConfig.ts'
 import { initialBoxSlots, reconcileBoxSlots } from '../boxSlots.ts'
 import { displayLevel, hasSavedProgress, homeStartLabel, MAX_SAVED_LEVEL, parseSavedLevel } from '../progress.ts'
 import { minBuffer, solve } from './solver.ts'
@@ -291,4 +292,17 @@ test('reconcileBoxSlots: 완료된 상자의 자리에 새 상자가 들어가�
   assert.deepEqual(t5.slots, [null, null])
   assert.deepEqual(t5.departed, [{ slot: 1, boxIdx: 5 }])
   assert.deepEqual(t5.entered, [])
+})
+
+test('adConfig: 출시용 광고 그룹 ID 형식 검증과 활성화 플래그가 올바르다', () => {
+  assert.equal(isValidAdGroupId('ait.v2.live.7f724f4845b24270'), true)
+  assert.equal(isValidAdGroupId('ait.v2.live.daec8c0473b34879'), true)
+  assert.equal(isValidAdGroupId(''), false)
+  assert.equal(isValidAdGroupId(undefined), false)
+  assert.equal(isValidAdGroupId(null), false)
+  assert.equal(isValidAdGroupId('ait-ad-test-rewarded-id'), false)
+  assert.equal(isValidAdGroupId('ait.v2.live.xyz'), false)
+  assert.equal(isValidAdGroupId('ait.v2.live.7f724f4845b2427'), false)
+  assert.equal(REWARDED_AD_ENABLED, true)
+  assert.equal(BANNER_AD_ENABLED, true)
 })

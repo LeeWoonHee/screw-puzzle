@@ -1,16 +1,11 @@
 import { TossAds } from '@apps-in-toss/web-framework'
 import { useEffect, useRef, useState } from 'react'
-
-/**
- * 하단 배너 광고 그룹 ID. 개발·QR 테스트는 테스트 ID를 쓴다.
- * 출시 빌드에는 콘솔에서 발급받은 ID를 VITE_BANNER_AD_GROUP_ID로 넣는다(코드에 적지 않는다).
- */
-const TEST_BANNER_AD_GROUP_ID = 'ait-ad-test-banner-id'
-const BANNER_AD_GROUP_ID: string = import.meta.env.VITE_BANNER_AD_GROUP_ID || TEST_BANNER_AD_GROUP_ID
+import { BANNER_AD_ENABLED, BANNER_AD_GROUP_ID } from '../adConfig.ts'
 
 let initPromise: Promise<boolean> | null = null
 
 function isBannerAdSupported(): boolean {
+  if (!BANNER_AD_ENABLED) return false
   try {
     return TossAds.initialize.isSupported()
   } catch {
